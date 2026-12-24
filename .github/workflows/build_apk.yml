@@ -11,17 +11,50 @@ jobs:
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
+
+      - name: Auto-Fix Paths & Manifest
+        run: |
+          mkdir -p app/src/main/java/com/zorvik/copilot app/src/main/assets
+          find . -name "MainActivity.kt" -exec cp {} app/src/main/java/com/zorvik/copilot/MainActivity.kt \; 2>/dev/null || true
+          find . -name "zorvik_master_v2.onnx" -exec cp {} app/src/main/assets/zorvik_master_v2.onnx \; 2>/dev/null || true
+          cat << 'EOF' > app/src/main/AndroidManifest.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://android.com">
+              <uses-feature android:name="android.hardware.camera" android:required="true" />
+              <uses-permission android:name="android.permission.CAMERA" />
+              <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+              <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+              <application
+                  android:allowBackup="true"
+                  android:label="Zorvik Co-Pilot"
+                  android:theme="@android:style/Theme.Material.NoActionBar">
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true"
+                      android:screenOrientation="portrait">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
           java-version: '17'
           distribution: 'temurin'
+
       - name: Setup Gradle & Build Debug APK
         uses: gradle/actions/setup-gradle@v3
         with:
           gradle-version: '8.4'
+
       - name: Compile Zorvik APK
-        run: gradle assembleDebug
+        run: gradle assembleDebug --stacktrace
+
       - name: Upload Zorvik APK
         uses: actions/upload-artifact@v4
         with:
