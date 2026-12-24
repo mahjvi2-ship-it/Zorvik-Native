@@ -15,8 +15,14 @@ jobs:
       - name: Auto-Fix Paths & Manifest
         run: |
           mkdir -p app/src/main/java/com/zorvik/copilot app/src/main/assets
-          find . -name "MainActivity.kt" -exec cp {} app/src/main/java/com/zorvik/copilot/MainActivity.kt \; 2>/dev/null || true
-          find . -name "zorvik_master_v2.onnx" -exec cp {} app/src/main/assets/zorvik_master_v2.onnx \; 2>/dev/null || true
+          MAIN_KT=$(find . -name "MainActivity.kt" | head -n 1)
+          if [ -n "$MAIN_KT" ] && [ "$MAIN_KT" != "./app/src/main/java/com/zorvik/copilot/MainActivity.kt" ]; then
+            cp "$MAIN_KT" app/src/main/java/com/zorvik/copilot/MainActivity.kt
+          fi
+          ONNX_FILE=$(find . -name "zorvik_master_v2.onnx" | head -n 1)
+          if [ -n "$ONNX_FILE" ] && [ "$ONNX_FILE" != "./app/src/main/assets/zorvik_master_v2.onnx" ]; then
+            cp "$ONNX_FILE" app/src/main/assets/zorvik_master_v2.onnx
+          fi
           cat << 'EOF' > app/src/main/AndroidManifest.xml
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://android.com">
