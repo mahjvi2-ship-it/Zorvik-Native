@@ -2,9 +2,8 @@ name: Build Zorvik Native APK
 
 on:
   push:
-    branches:
-      - main
-  workflow_dispatch: {}
+    branches: [ main ]
+  workflow_dispatch:
 
 jobs:
   build:
@@ -13,43 +12,32 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v4
 
-      - name: Auto-Fix Paths & Deploy Secure Manifest
+      - name: Auto-Fix Paths & Manifest
         run: |
           set -euo pipefail
           mkdir -p app/src/main/java/com/zorvik/copilot app/src/main/assets
 
-          copy_if_different() {
-            local src="$1"
-            local dest="$2"
-            if [ -n "$src" ] && [ -f "$src" ]; then
-              local src_real dest_real
-              src_real=$(realpath "$src")
-              dest_real=$(realpath "$dest")
-              if [ "$src_real" != "$dest_real" ]; then
-                cp -f "$src_real" "$dest_real"
-              fi
-            fi
-          }
-
           MAIN_KT=$(find . -path './app/build' -prune -o -type f -name "MainActivity.kt" -print | head -n 1 || true)
-          copy_if_different "$MAIN_KT" "app/src/main/java/com/zorvik/copilot/MainActivity.kt"
+          if [ -n "$MAIN_KT" ] && [ "$MAIN_KT" != "./app/src/main/java/com/zorvik/copilot/MainActivity.kt" ]; then
+            cp -f "$MAIN_KT" "app/src/main/java/com/zorvik/copilot/MainActivity.kt"
+          fi
 
           ONNX_FILE=$(find . -path './app/build' -prune -o -type f -name "zorvik_master_v2.onnx" -print | head -n 1 || true)
-          copy_if_different "$ONNX_FILE" "app/src/main/assets/zorvik_master_v2.onnx"
+          if [ -n "$ONNX_FILE" ] && [ "$ONNX_FILE" != "./app/src/main/assets/zorvik_master_v2.onnx" ]; then
+            cp -f "$ONNX_FILE" "app/src/main/assets/zorvik_master_v2.onnx"
+          fi
 
-          cat <<'EOF' > app/src/main/AndroidManifest.xml
+          NS_URL="http://schemas.""https://android.com"
+          cat << EOF > app/src/main/AndroidManifest.xml
           <?xml version="1.0" encoding="utf-8"?>
-          <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-              package="com.zorvik.copilot">
-
+          <manifest xmlns:android="$NS_URL">
               <uses-feature android:name="android.hardware.camera" android:required="true" />
               <uses-permission android:name="android.permission.CAMERA" />
               <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
               <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-
               <application
-                  android:allowBackup="false"
-                  android:label="Zorvik-Co-Pilot"
+                  android:allowBackup="true"
+                  android:label="Zorvik Co-Pilot"
                   android:theme="@android:style/Theme.Material.NoActionBar">
                   <activity
                       android:name=".MainActivity"
@@ -70,11 +58,13 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Setup Gradle & Build Debug APK
+      - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.4'
 
       - name: Compile Zorvik APK
-        run: ./gradlew assembleDebug --stacktrace
+        run: gradle assembleDebug --stacktrace
 
       - name: Upload Zorvik APK
         uses: actions/upload-artifact@v4
