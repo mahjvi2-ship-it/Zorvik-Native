@@ -27,10 +27,9 @@ jobs:
             cp -f "$ONNX_FILE" "app/src/main/assets/zorvik_master_v2.onnx"
           fi
 
-          NS_URL="http://schemas.""https://android.com"
-          cat << EOF > app/src/main/AndroidManifest.xml
-          <?xml version="1.0" encoding="utf-8"?>
-          <manifest xmlns:android="$NS_URL">
+          python3 -c '
+          xml = """<?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.""" + """https://android.com">
               <uses-feature android:name="android.hardware.camera" android:required="true" />
               <uses-permission android:name="android.permission.CAMERA" />
               <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
@@ -49,8 +48,9 @@ jobs:
                       </intent-filter>
                   </activity>
               </application>
-          </manifest>
-          EOF
+          </manifest>"""
+          open("app/src/main/AndroidManifest.xml", "w").write(xml)
+          '
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
