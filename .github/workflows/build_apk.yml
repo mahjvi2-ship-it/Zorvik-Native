@@ -18,15 +18,24 @@ jobs:
           set -euo pipefail
           mkdir -p app/src/main/java/com/zorvik/copilot app/src/main/assets
 
-          MAIN_KT=$(find . -type f -name "MainActivity.kt" | head -n 1 || true)
-          if [ -n "$MAIN_KT" ] && [ -f "$MAIN_KT" ]; then
-            cp "$MAIN_KT" app/src/main/java/com/zorvik/copilot/MainActivity.kt
-          fi
+          copy_if_different() {
+            local src="$1"
+            local dest="$2"
+            if [ -n "$src" ] && [ -f "$src" ]; then
+              local src_real dest_real
+              src_real=$(realpath "$src")
+              dest_real=$(realpath "$dest")
+              if [ "$src_real" != "$dest_real" ]; then
+                cp -f "$src_real" "$dest_real"
+              fi
+            fi
+          }
 
-          ONNX_FILE=$(find . -type f -name "zorvik_master_v2.onnx" | head -n 1 || true)
-          if [ -n "$ONNX_FILE" ] && [ -f "$ONNX_FILE" ]; then
-            cp "$ONNX_FILE" app/src/main/assets/zorvik_master_v2.onnx
-          fi
+          MAIN_KT=$(find . -path './app/build' -prune -o -type f -name "MainActivity.kt" -print | head -n 1 || true)
+          copy_if_different "$MAIN_KT" "app/src/main/java/com/zorvik/copilot/MainActivity.kt"
+
+          ONNX_FILE=$(find . -path './app/build' -prune -o -type f -name "zorvik_master_v2.onnx" -print | head -n 1 || true)
+          copy_if_different "$ONNX_FILE" "app/src/main/assets/zorvik_master_v2.onnx"
 
           cat <<'EOF' > app/src/main/AndroidManifest.xml
           <?xml version="1.0" encoding="utf-8"?>
