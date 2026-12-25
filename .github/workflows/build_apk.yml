@@ -23,21 +23,16 @@ jobs:
           if [ -n "$ONNX_FILE" ] && [ "$ONNX_FILE" != "./app/src/main/assets/zorvik_master_v2.onnx" ]; then
             cp "$ONNX_FILE" app/src/main/assets/zorvik_master_v2.onnx
           fi
-          cat << 'EOF' > app/src/main/AndroidManifest.xml
+          NS_URL="http://schemas.""https://android.com"
+          cat << EOF > app/src/main/AndroidManifest.xml
           <?xml version="1.0" encoding="utf-8"?>
-          <manifest xmlns:android="http://android.com">
+          <manifest xmlns:android="$NS_URL">
               <uses-feature android:name="android.hardware.camera" android:required="true" />
               <uses-permission android:name="android.permission.CAMERA" />
               <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
               <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-              <application
-                  android:allowBackup="true"
-                  android:label="Zorvik Co-Pilot"
-                  android:theme="@android:style/Theme.Material.NoActionBar">
-                  <activity
-                      android:name=".MainActivity"
-                      android:exported="true"
-                      android:screenOrientation="portrait">
+              <application android:allowBackup="true" android:label="Zorvik Co-Pilot" android:theme="@android:style/Theme.Material.NoActionBar">
+                  <activity android:name=".MainActivity" android:exported="true" android:screenOrientation="portrait">
                       <intent-filter>
                           <action android:name="android.intent.action.MAIN" />
                           <category android:name="android.intent.category.LAUNCHER" />
@@ -59,7 +54,7 @@ jobs:
           gradle-version: '8.4'
 
       - name: Compile Zorvik APK
-        run: gradle assembleDebug --stacktrace
+        run: gradle assembleDebug --info
 
       - name: Upload Zorvik APK
         uses: actions/upload-artifact@v4
